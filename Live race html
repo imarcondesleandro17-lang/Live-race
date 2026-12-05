@@ -1,0 +1,230 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LIVE RACE - Neon Animals</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;background:#090718;color:white;
+ font-family:Arial,sans-serif;padding:18px;
+}
+header{text-align:center}
+h1{color:#bd75ff;text-shadow:0 0 18px #a020f0}
+.panel{
+ max-width:1000px;margin:auto;
+ background:#15112b;border:1px solid #58338d;
+ border-radius:18px;padding:18px;
+}
+button,input{
+ padding:12px;border-radius:9px;border:0;
+ margin:4px;font-size:14px;
+}
+button{background:#873be5;color:white;cursor:pointer}
+input{background:#28213e;color:white;max-width:100%}
+.track{
+ background:linear-gradient(90deg,#17102e,#252052);
+ border:1px solid #7651bb;border-radius:12px;
+ margin:15px 0;padding:10px;overflow:hidden;
+}
+.lane{
+ height:83px;position:relative;
+ border-bottom:1px dashed #65518c;
+}
+.lane:last-child{border:0}
+.runner{
+ position:absolute;left:0;top:5px;
+ text-align:center;transition:left .5s;
+ min-width:65px;
+}
+.runner .animal{font-size:36px}
+.username{
+ font-size:11px;background:#8a42db;
+ border-radius:8px;padding:4px 6px;
+ white-space:nowrap;display:inline-block;
+}
+.finish{
+ position:absolute;right:10px;top:0;
+ height:100%;border-left:4px dashed #fff;
+}
+.controls{display:flex;flex-wrap:wrap;gap:5px}
+#ranking{line-height:2}
+small{color:#bba9dd}
+</style>
+</head>
+<body>
+<header>
+ <h1>🏁 LIVE RACE</h1>
+ <p>NEON ANIMALS • TIKTOK LIVE GAME</p>
+</header>
+
+<div class="panel">
+ <h2>🎮 Central de controle</h2>
+
+ <input id="username" placeholder="@nome_do_tiktok">
+ <select id="animal">
+  <option value="🦊">Raposa</option>
+  <option value="🐼">Panda</option>
+  <option value="🐰">Coelho</option>
+  <option value="🐸">Sapo</option>
+ </select>
+ <button onclick="joinRace()">Entrar na corrida</button>
+
+ <p><small>Teste os comandos: !raposa, !panda, !coelho ou !sapo.</small></p>
+ <input id="command" placeholder="Digite um comando">
+ <button onclick="processCommand()">Enviar comentário</button>
+
+ <h2>🏎️ Pista de corrida</h2>
+ <div class="track" id="track">
+  <div class="finish"></div>
+  <p id="empty">Aguardando participantes...</p>
+ </div>
+
+ <div class="controls">
+  <button onclick="addTaps()">❤️ Simular taps</button>
+  <button onclick="addGift()">🎁 Simular presente</button>
+  <button onclick="startRace()">🏁 Iniciar corrida</button>
+  <button onclick="resetRace()">🔄 Reiniciar</button>
+  <button onclick="fullscreen()">⛶ Tela cheia</button>
+ </div>
+
+ <h2>🏆 Ranking</h2>
+ <div id="ranking">Nenhum participante ainda.</div>
+ <p id="winner"></p>
+</div>
+
+<script>
+const animals={
+ "!raposa":"🦊",
+ "!panda":"🐼",
+ "!coelho":"🐰",
+ "!sapo":"🐸"
+};
+
+let players=[];
+let running=false;
+let raceTimer=null;
+
+function joinRace(name,animal){
+ name=(name || document.getElementById("username").value).trim();
+ animal=animal || document.getElementById("animal").value;
+ if(!name)return alert("Digite o @ do participante!");
+ if(!name.startsWith("@"))name="@"+name;
+
+ if(players.some(p=>p.name.toLowerCase()===name.toLowerCase()))
+ return alert("Esse participante já está na corrida!");
+
+ if(running)return alert("A corrida já começou!");
+
+ players.push({
+  name,animal,position:0,points:0
+ });
+ render();
+}
+
+function processCommand(){
+ const command=document.getElementById("command").value.toLowerCase().trim();
+ const animal=animals[command];
+ if(!animal)return alert("Comando não reconhecido!");
+ joinRace(document.getElementById("username").value,animal);
+ document.getElementById("command").value="";
+}
+
+function addTaps(){
+ if(players.length===0)return alert("Adicione participantes primeiro!");
+ const name=prompt("Qual é o @ do participante que recebeu taps?");
+ const p=findPlayer(name);
+ if(p){p.points+=5;render();}
+}
+
+function addGift(){
+ if(players.length===0)return alert("Adicione participantes primeiro!");
+ const name=prompt("Qual é o @ do participante que recebeu presente?");
+ const p=findPlayer(name);
+ if(p){p.points+=25;render();}
+}
+
+function findPlayer(name){
+ if(!name)return null;
+ name=name.trim();
+ if(!name.startsWith("@"))name="@"+name;
+ const p=players.find(x=>x.name.toLowerCase()===name.toLowerCase());
+ if(!p)alert("Participante não encontrado!");
+ return p;
+}
+
+function startRace(){
+ if(players.length===0)return alert("Ninguém entrou na corrida!");
+ if(running)return;
+ running=true;
+ document.getElementById("winner").textContent="";
+ raceTimer=setInterval(()=>{
+  players.forEach(p=>{
+   p.position=Math.min(100,p.position+Math.random()*3+p.points*.015);
+  });
+  render();
+  const winner=players.find(p=>p.position>=100);
+  if(winner){
+   clearInterval(raceTimer);
+   running=false;
+   document.getElementById("winner").textContent=
+    "🏆 VENCEDOR: "+winner.name+" com "+winner.animal;
+  }
+ },500);
+}
+
+function resetRace(){
+ clearInterval(raceTimer);
+ running=false;
+ players=[];
+ document.getElementById("winner").textContent="";
+ render();
+}
+
+function render(){
+ const track=document.getElementById("track");
+ track.innerHTML='<div class="finish"></div>';
+
+ if(!players.length){
+  track.innerHTML+='<p>Aguardando participantes...</p>';
+  document.getElementById("ranking").textContent="Nenhum participante ainda.";
+  return;
+ }
+
+ players.forEach(p=>{
+  const lane=document.createElement("div");
+  lane.className="lane";
+  const runner=document.createElement("div");
+  runner.className="runner";
+  runner.style.left=`${Math.min(p.position,85)}%`;
+  runner.innerHTML=
+   `<span class="username"></span><br><span class="animal"></span>`;
+  runner.querySelector(".username").textContent=p.name;
+  runner.querySelector(".animal").textContent=p.animal;
+  lane.appendChild(runner);
+  track.appendChild(lane);
+ });
+
+ const sorted=[...players].sort((a,b)=>b.position-a.position);
+ document.getElementById("ranking").innerHTML="";
+ sorted.forEach((p,i)=>{
+  const line=document.createElement("div");
+  line.textContent=`${i+1}º ${p.animal} ${p.name} — ${Math.floor(p.points)} pontos`;
+  document.getElementById("ranking").appendChild(line);
+ });
+}
+
+function fullscreen(){
+ if(!document.fullscreenElement){
+  document.documentElement.requestFullscreen?.();
+ }else{
+  document.exitFullscreen?.();
+ }
+}
+
+render();
+</script>
+</body>
+</html>
